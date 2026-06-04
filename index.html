@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nutriwalking — Конструктор промптов</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --bg2: #161616;
+  --bg3: #1e1e1e;
+  --border: rgba(255,255,255,0.08);
+  --border-active: rgba(255,255,255,0.25);
+  --text: #f0f0f0;
+  --text-muted: #888;
+  --text-dim: #555;
+  --accent: #c8f04a;
+  --accent-dim: rgba(200,240,74,0.12);
+  --accent-border: rgba(200,240,74,0.35);
+  --red: #ff5f5f;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+.layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 24px 0; display: flex; flex-direction: column; }
+.sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.logo { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--accent); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.sidebar-title { font-size: 16px; font-weight: 500; color: var(--text); }
+.sidebar-section { padding: 0 20px; margin-bottom: 24px; }
+.sidebar-label { font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--text-dim); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+
+.char-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; transition: all .15s; margin-bottom: 4px; }
+.char-card:hover { background: var(--bg3); border-color: var(--border); }
+.char-card.active { background: var(--accent-dim); border-color: var(--accent-border); }
+.char-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--text-muted); flex-shrink: 0; transition: all .15s; }
+.char-card.active .char-avatar { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
+.char-info { flex: 1; min-width: 0; }
+.char-name { font-weight: 500; font-size: 13px; color: var(--text); }
+.char-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drive-link { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-family: var(--mono); color: var(--text-dim); text-decoration: none; padding: 2px 6px; border-radius: 4px; border: 1px solid transparent; transition: all .15s; margin-top: 3px; }
+.drive-link:hover { color: var(--accent); border-color: var(--accent-border); }
+.drive-icon { width: 10px; height: 10px; }
+.char-custom { border: 1px dashed var(--border); }
+.char-custom:hover { border-color: var(--border-active); }
+.char-custom.active { border-color: var(--accent-border); border-style: solid; background: var(--accent-dim); }
+
+/* MAIN */
+.main { padding: 32px; display: flex; flex-direction: column; gap: 24px; max-width: 860px; }
+.section { display: flex; flex-direction: column; gap: 10px; }
+.section-label { font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--text-dim); letter-spacing: .1em; text-transform: uppercase; }
+
+/* CHIPS */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; font-family: var(--mono); cursor: pointer; color: var(--text-muted); background: transparent; transition: all .15s; white-space: nowrap; user-select: none; }
+.chip:hover { border-color: var(--border-active); color: var(--text); }
+.chip.active { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
+
+/* SECONDARY CHARS */
+.secondary-block { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.secondary-top { display: flex; align-items: center; justify-content: space-between; }
+.secondary-title { font-family: var(--mono); font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; }
+.sec-toggle { font-family: var(--mono); font-size: 11px; color: var(--text-dim); cursor: pointer; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); transition: all .15s; }
+.sec-toggle:hover { color: var(--text); border-color: var(--border-active); }
+.secondary-content { display: none; flex-direction: column; gap: 10px; }
+.secondary-content.open { display: flex; }
+.sec-chars { display: flex; flex-wrap: wrap; gap: 6px; }
+.sec-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; font-family: var(--mono); cursor: pointer; color: var(--text-muted); background: transparent; transition: all .15s; white-space: nowrap; user-select: none; }
+.sec-chip:hover { border-color: var(--border-active); color: var(--text); }
+.sec-chip.selected { background: rgba(200,240,74,0.08); border-color: var(--accent-border); color: var(--accent); }
+.sec-note { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+
+/* INPUTS */
+.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+textarea, input[type=text] { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; font-family: var(--sans); color: var(--text); resize: none; line-height: 1.55; transition: border-color .15s; width: 100%; }
+textarea:focus, input[type=text]:focus { outline: none; border-color: var(--border-active); }
+textarea::placeholder, input::placeholder { color: var(--text-dim); }
+
+.custom-char-block { display: none; padding: 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); }
+.custom-char-block.visible { display: block; }
+
+.divider { height: 1px; background: var(--border); }
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { padding: 9px 20px; border-radius: var(--radius); border: 1px solid var(--border); font-size: 12px; font-family: var(--mono); font-weight: 500; cursor: pointer; background: transparent; color: var(--text-muted); transition: all .15s; letter-spacing: .03em; }
+.btn:hover { border-color: var(--border-active); color: var(--text); }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #0f0f0f; }
+.btn-primary:hover { background: #d4f55a; border-color: #d4f55a; color: #0f0f0f; }
+
+/* OUTPUT */
+.output-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.output-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.output-toolbar-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); letter-spacing: .08em; text-transform: uppercase; }
+.output-body { padding: 16px; font-family: var(--mono); font-size: 12px; line-height: 1.8; color: var(--text); white-space: pre-wrap; word-break: break-word; min-height: 120px; }
+.output-body.placeholder { color: var(--text-dim); font-style: italic; }
+.negative-block { padding: 10px 16px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--red); line-height: 1.7; display: none; }
+.negative-block.visible { display: block; }
+.neg-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+
+/* CHAR PREVIEW */
+.char-preview { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; }
+.char-preview-name { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: .08em; margin-bottom: 6px; text-transform: uppercase; }
+.char-preview-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; font-family: var(--mono); }
+.char-preview-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+.copy-status { font-family: var(--mono); font-size: 11px; color: var(--accent); opacity: 0; transition: opacity .2s; }
+.copy-status.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">Nutriwalking</div>
+      <div class="sidebar-title">Конструктор промптов</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Главный персонаж</div>
+
+      <div class="char-card active" data-char="julianna" onclick="selectChar(this)">
+        <div class="char-avatar">JU</div>
+        <div class="char-info">
+          <div class="char-name">Julianna</div>
+          <div class="char-sub">Полная фигура, косички, очки</div>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1uLHTRrmA9TLjpDxybSK-HU29pQuZ0E1s" target="_blank" onclick="event.stopPropagation()">
+            <svg class="drive-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Google Drive →
+          </a>
+        </div>
+      </div>
+
+      <div class="char-card" data-char="mamasita" onclick="selectChar(this)">
+        <div class="char-avatar">MA</div>
+        <div class="char-info">
+          <div class="char-name">Mamasita</div>
+          <div class="char-sub">Спортивная, тёмные волосы, повязка</div>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1aGtCOq3dZc68OdFuPzQPbHa4gwlAEakp" target="_blank" onclick="event.stopPropagation()">
+            <svg class="drive-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Google Drive →
+          </a>
+        </div>
+      </div>
+
+      <div class="char-card" data-char="kate" onclick="selectChar(this)">
+        <div class="char-avatar">KA</div>
+        <div class="char-info">
+          <div class="char-name">Kate</div>
+          <div class="char-sub">Стройная, светлые волосы, камо</div>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1DspmtlWhvY6fBSdKx0-n7ijDuM6BTkWA" target="_blank" onclick="event.stopPropagation()">
+            <svg class="drive-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Google Drive →
+          </a>
+        </div>
+      </div>
+
+      <div class="char-card char-custom" data-char="custom" onclick="selectChar(this)">
+        <div class="char-avatar">+</div>
+        <div class="char-info">
+          <div class="char-name">Свой персонаж</div>
+          <div class="char-sub">Описать вручную</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- Character preview -->
+    <div class="char-preview" id="charPreview">
+      <div class="char-preview-name" id="previewName">Julianna</div>
+      <div class="char-preview-desc" id="previewDesc">Белая женщина 38–45 лет, полная фигура, широкие бёдра и руки, круглое лицо, светлые волосы в двух косах, прозрачные очки, тонкое ожерелье. Чёрная оверсайз-футболка v-neck, чёрные леггинсы, тёмно-синие кроссовки.</div>
+      <div class="char-preview-actions">
+        <a class="btn" id="previewDriveLink" href="https://drive.google.com/drive/folders/1uLHTRrmA9TLjpDxybSK-HU29pQuZ0E1s" target="_blank">Открыть папку Drive →</a>
+      </div>
+    </div>
+
+    <!-- Custom char input -->
+    <div class="custom-char-block" id="customCharBlock">
+      <div class="field">
+        <div class="field-label">Описание персонажа (на английском)</div>
+        <textarea id="customCharText" rows="3" placeholder="напр. hispanic woman 40-48, medium build, dark curly hair, warm expression, wearing red athletic top and black leggings..."></textarea>
+      </div>
+    </div>
+
+    <!-- SECONDARY CHARACTER BLOCK -->
+    <div class="secondary-block">
+      <div class="secondary-top">
+        <span class="secondary-title">Второй персонаж (опционально)</span>
+        <span class="sec-toggle" onclick="toggleSecondary()">+ Добавить</span>
+      </div>
+      <div class="secondary-content" id="secondaryContent">
+        <div class="sec-note">Выбери одну или несколько существующих моделей, или опиши своего ниже</div>
+        <div class="sec-chars" id="secChars">
+          <div class="sec-chip" data-sec="julianna" onclick="toggleSecChar(this)">Julianna</div>
+          <div class="sec-chip" data-sec="mamasita" onclick="toggleSecChar(this)">Mamasita</div>
+          <div class="sec-chip" data-sec="kate" onclick="toggleSecChar(this)">Kate</div>
+        </div>
+        <div id="secLineFields"></div>
+        <div class="field">
+          <div class="field-label">Или опиши абстрактного персонажа</div>
+          <textarea id="secCustomText" rows="2" oninput="document.getElementById('secCustomLineWrap').style.display=this.value.trim()?'block':'none'" placeholder="напр. elderly man walking in background blurred, husband sitting on couch, trainer standing beside her..."></textarea>
+          <div id="secCustomLineWrap" style="display:none; margin-top:8px;">
+            <div class="field-label">Реплика абстрактного персонажа (опционально)</div>
+            <textarea id="secCustomLine" rows="2" placeholder="напр. You've got this, keep going!"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Scene type -->
+    <div class="section">
+      <div class="section-label">Тип сцены</div>
+      <div class="chips" id="sceneChips">
+        <div class="chip active" data-scene="selfie_front" onclick="selectChip(this,'sceneChips')">Селфи с фронтальной камеры</div>
+        <div class="chip" data-scene="mirror" onclick="selectChip(this,'sceneChips')">Съёмка в зеркало</div>
+        <div class="chip" data-scene="walking" onclick="selectChip(this,'sceneChips')">Ходьба</div>
+        <div class="chip" data-scene="beforeafter" onclick="selectChip(this,'sceneChips')">До / После</div>
+        <div class="chip" data-scene="workout" onclick="selectChip(this,'sceneChips')">Упражнения / тренировка</div>
+        <div class="chip" data-scene="straight_cam" onclick="selectChip(this,'sceneChips')">Просто сцена, перед камерой</div>
+        <div class="chip" data-scene="side_cam" onclick="selectChip(this,'sceneChips')">Камера сбоку</div>
+      </div>
+    </div>
+
+    <!-- Location -->
+    <div class="section">
+      <div class="section-label">Локация</div>
+      <div class="chips" id="locChips">
+        <div class="chip active" data-loc="living_room" onclick="selectChip(this,'locChips')">Гостиная в доме</div>
+        <div class="chip" data-loc="kitchen" onclick="selectChip(this,'locChips')">Кухня в доме</div>
+        <div class="chip" data-loc="bedroom" onclick="selectChip(this,'locChips')">Спальня</div>
+        <div class="chip" data-loc="bathroom" onclick="selectChip(this,'locChips')">Ванная комната</div>
+        <div class="chip" data-loc="park" onclick="selectChip(this,'locChips')">Парк</div>
+        <div class="chip" data-loc="street" onclick="selectChip(this,'locChips')">Городская улица</div>
+        <div class="chip" data-loc="backyard" onclick="selectChip(this,'locChips')">Задний двор дома</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Outfit -->
+    <div class="section">
+      <div class="section-label">Одежда</div>
+      <div class="chips" id="outfitChips">
+        <div class="chip" data-outfit="sport_top" onclick="toggleOutfitChip(this)">Спортивный топ</div>
+        <div class="chip" data-outfit="sports_bra" onclick="toggleOutfitChip(this)">Спортивный бра</div>
+        <div class="chip" data-outfit="oversized_tee" onclick="toggleOutfitChip(this)">Оверсайз футболка</div>
+        <div class="chip" data-outfit="leggings" onclick="toggleOutfitChip(this)">Леггинсы</div>
+        <div class="chip" data-outfit="sweatpants" onclick="toggleOutfitChip(this)">Спортивные штаны</div>
+        <div class="chip" data-outfit="hoodie" onclick="toggleOutfitChip(this)">Худи</div>
+        <div class="chip" data-outfit="shorts" onclick="toggleOutfitChip(this)">Шорты</div>
+        <div class="chip" data-outfit="casual_dress" onclick="toggleOutfitChip(this)">Casual платье</div>
+      </div>
+      <div class="field" style="margin-top:6px">
+        <div class="field-label">Доп. детали одежды (опционально)</div>
+        <input type="text" id="outfitExtra" placeholder="напр. Apple Watch on wrist, white sneakers, hair tied up...">
+      </div>
+    </div>
+
+    <!-- Time of day -->
+    <div class="section">
+      <div class="section-label">Время суток</div>
+      <div class="chips" id="timeChips">
+        <div class="chip" data-time="" onclick="selectOptionalChip(this,'timeChips')">Не указывать</div>
+        <div class="chip active" data-time="early morning, soft cool blue light, quiet atmosphere" onclick="selectOptionalChip(this,'timeChips')">Раннее утро</div>
+        <div class="chip" data-time="morning, warm natural daylight, fresh energetic feel" onclick="selectOptionalChip(this,'timeChips')">Утро</div>
+        <div class="chip" data-time="midday, bright even natural light, full daylight" onclick="selectOptionalChip(this,'timeChips')">День</div>
+        <div class="chip" data-time="golden hour, warm orange-golden light, long soft shadows" onclick="selectOptionalChip(this,'timeChips')">Золотой час</div>
+        <div class="chip" data-time="evening, soft warm indoor lighting, cozy dim atmosphere" onclick="selectOptionalChip(this,'timeChips')">Вечер</div>
+      </div>
+    </div>
+
+    <!-- Mood -->
+    <div class="section">
+      <div class="section-label">Настроение сцены</div>
+      <div class="chips" id="moodChips">
+        <div class="chip" data-mood="" onclick="selectOptionalChip(this,'moodChips')">Не указывать</div>
+        <div class="chip active" data-mood="honest vulnerable raw emotional tone, unfiltered authentic moment" onclick="selectOptionalChip(this,'moodChips')">Уязвимое / честное</div>
+        <div class="chip" data-mood="motivating energetic uplifting tone, confident and determined" onclick="selectOptionalChip(this,'moodChips')">Мотивирующее</div>
+        <div class="chip" data-mood="casual everyday natural tone, relaxed and genuine, slice of life" onclick="selectOptionalChip(this,'moodChips')">Бытовое</div>
+        <div class="chip" data-mood="dramatic emotional intense tone, strong inner conflict or breakthrough" onclick="selectOptionalChip(this,'moodChips')">Драматическое</div>
+        <div class="chip" data-mood="proud celebratory tone, achievement and joy, before and after energy" onclick="selectOptionalChip(this,'moodChips')">Гордость / победа</div>
+      </div>
+      <div class="field" style="margin-top:6px">
+        <div class="field-label">Уточнить настроение (опционально)</div>
+        <input type="text" id="moodExtra" placeholder="напр. она улыбается сквозь слёзы, устала но довольна...">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Inputs -->
+    <div class="input-grid">
+      <div class="field">
+        <div class="field-label">Реплика / крюк (на английском)</div>
+        <textarea id="lineInput" rows="3" placeholder="I'm 52, 200 lbs and I'm on day one of doing Metabolic Walking."></textarea>
+      </div>
+      <div class="field">
+        <div class="field-label">Доп. детали сцены (опционально)</div>
+        <textarea id="extraInput" rows="3" placeholder="golden retriever on floor, Apple Watch on wrist, unmade bed..."></textarea>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="buildPrompt()">Собрать промпт</button>
+      <button class="btn" onclick="copyPrompt()">Скопировать с негативом</button>
+      <button class="btn" onclick="resetAll()">Сбросить</button>
+      <span class="copy-status" id="copyStatus">Скопировано ✓</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Output -->
+    <div class="output-wrap">
+      <div class="output-toolbar">
+        <span class="output-toolbar-label">Готовый промпт</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="copy-status" id="copyStatus">Скопировано ✓</span>
+          <span class="output-toolbar-label" id="charTag">— julianna · селфи фронтальная · гостиная</span>
+          <button class="btn" style="padding:4px 12px;font-size:11px" onclick="copyPrompt()">Скопировать ↗</button>
+        </div>
+      </div>
+      <div class="output-body placeholder" id="outputBody">Выбери параметры выше и нажми «Собрать промпт»</div>
+      <div class="negative-block" id="negBlock">
+        <div class="neg-label">Негативный промпт</div>
+        <div id="negText"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const CHARS = {
+  julianna: {
+    name: 'Julianna', initials: 'JU',
+    sub: 'Полная фигура, косички, очки',
+    desc: 'Белая женщина 38–45 лет, полная фигура, широкие бёдра и руки, круглое лицо, светлые волосы в двух косах, прозрачные очки, тонкое ожерелье. Чёрная оверсайз-футболка v-neck, чёрные леггинсы, тёмно-синие кроссовки.',
+    prompt: 'caucasian woman Julianna 38-45, overweight full figure, wide hips and heavy arms, round soft face, blonde hair in two loose braids, clear transparent frame glasses, delicate silver necklace, wearing black v-neck oversized t-shirt and black leggings, navy blue sneakers',
+    drive: 'https://drive.google.com/drive/folders/1uLHTRrmA9TLjpDxybSK-HU29pQuZ0E1s'
+  },
+  mamasita: {
+    name: 'Mamasita', initials: 'MA',
+    sub: 'Спортивная, тёмные волосы, повязка',
+    desc: 'Темнокожая женщина 28–35 лет, спортивная подтянутая фигура, длинные волнистые чёрные волосы, белая спортивная повязка с принтом, золотые серьги-кольца. Белый спортивный топ, чёрные леггинсы с высокой талией, белые кроссовки.',
+    prompt: 'black woman Mamasita 28-35, athletic toned fit build, long wavy black hair, white sports headband with small print, gold hoop earrings, wearing white racerback sports bra and black high-waist leggings, white sneakers, confident upright posture',
+    drive: 'https://drive.google.com/drive/folders/1aGtCOq3dZc68OdFuPzQPbHa4gwlAEakp'
+  },
+  kate: {
+    name: 'Kate', initials: 'KA',
+    sub: 'Стройная, светлые волосы, камо',
+    desc: 'Белая женщина 38–45 лет, стройная спортивная фигура, прямые светлые волосы до плеч с мелированием, спокойный сосредоточенный взгляд. Тёмный камо-принт спортивный топ, леггинсы с высокой талией в тон, белые кроссовки, тонкий браслет.',
+    prompt: 'caucasian woman Kate 38-45, fit slim athletic toned build, straight shoulder-length blonde hair with highlights, calm focused expression, wearing dark charcoal camo-print sports bra and matching dark camo high-waist leggings, white sneakers, thin delicate bracelet on wrist',
+    drive: 'https://drive.google.com/drive/folders/1DspmtlWhvY6fBSdKx0-n7ijDuM6BTkWA'
+  },
+  custom: {
+    name: 'Свой персонаж', initials: '+',
+    sub: 'Описать вручную',
+    desc: 'Заполни поле описания ниже.',
+    prompt: '', drive: ''
+  }
+};
+
+const SCENES = {
+  selfie_front: {
+    tech: 'Realistic vertical 9:16 video shot on iPhone 12, slightly grainy texture, hyperrealistic quality, no filters',
+    pov: 'front camera selfie POV — woman holding phone at arm\'s length filming herself, phone visible in hand',
+    action: 'holds phone up filming herself with front camera, looks directly into lens, natural relaxed expression',
+    body: 'phone stays steady throughout, arm does not shake excessively, face centered in frame, authentic unposed feel',
+    neg: 'no distorted face near edges, no unnatural arm angle, phone stays in hand, no frozen expression, no beauty filter look'
+  },
+  mirror: {
+    tech: 'Realistic vertical 9:16 video shot on iPhone 12, slightly grainy texture, hyperrealistic quality, no filters',
+    pov: 'mirror shot — woman visible in full or half body reflection in mirror, camera angle shows both her and the mirror clearly',
+    action: 'looks at herself in mirror, may speak directly or observe herself, natural honest body language',
+    body: 'reflection stays consistent and clear, face and body proportions correct in mirror, lighting even on both sides, authentic raw feel',
+    neg: 'no distorted reflection, no double face or body, mirror remains fully visible throughout, no warped proportions, no unnatural limb positions'
+  },
+  walking: {
+    tech: 'Realistic vertical 9:16 video, slightly handheld feel, natural motion blur, hyperrealistic quality, no filters',
+    pov: 'tracking shot following woman walking, medium full body frame, camera at natural eye level',
+    action: 'walks with confident purposeful stride, looking ahead or glancing at camera naturally',
+    body: 'natural arm swing, realistic weight distribution and gait, clothes move naturally with body, consistent forward motion',
+    neg: 'no floating limbs, no teleporting steps, no frozen background, no unnatural gait, no background warping'
+  },
+  beforeafter: {
+    tech: 'Realistic vertical 9:16 photo, clean flat even lighting, hyperrealistic quality, no filters, no color grading',
+    pov: 'full body front-facing shot, neutral consistent background',
+    action: 'stands facing camera with neutral confident expression, relaxed posture, arms slightly away from sides',
+    body: 'clear visible body silhouette, consistent lighting, same person clearly recognizable, natural posture',
+    neg: 'no face inconsistency, no warped background, no color cast difference between shots, no distorted proportions, no artifacts on body edges'
+  },
+  workout: {
+    tech: 'Realistic vertical 9:16 video shot on iPhone 12, slightly grainy texture, hyperrealistic quality, no filters',
+    pov: 'medium shot showing full exercise movement, enough space to show complete range of motion',
+    action: 'performs exercise with controlled deliberate movement, natural effort expression on face',
+    body: 'realistic muscle engagement visible, correct exercise form, clothes move naturally, no floating limbs',
+    neg: 'no frozen mid-motion, no duplicated limbs, no unnatural joint bending, no background warping, no distorted proportions'
+  },
+  straight_cam: {
+    tech: 'Realistic vertical 9:16 video, slightly handheld feel, hyperrealistic quality, no filters',
+    pov: 'straight-on shot facing camera, medium or full body frame, natural eye-level angle',
+    action: 'stands or moves naturally in front of camera, speaks or reacts, direct eye contact with lens',
+    body: 'natural relaxed posture, authentic expression, clothes and hair move naturally, no stiff poses',
+    neg: 'no unnatural stiffness, no frozen mid-expression, no beauty filter look, no distorted proportions'
+  },
+  side_cam: {
+    tech: 'Realistic vertical 9:16 video, slightly handheld feel, hyperrealistic quality, no filters',
+    pov: 'side profile shot — camera positioned to the side of the woman, showing her in profile or three-quarter angle',
+    action: 'moves or stands naturally in profile, may walk, speak, or perform an action seen from the side',
+    body: 'natural side profile proportions, body in motion looks realistic, clothes drape naturally, consistent depth of field',
+    neg: 'no distorted side profile, no floating limbs, no frozen mid-motion, no background warping, no unnatural proportions'
+  }
+};
+
+const LOCS = {
+  living_room: 'bright home living room, comfortable couch and furniture in background, natural light from windows, warm neutral tones, lived-in homey feel',
+  kitchen: 'bright home kitchen, white or light wood cabinets, morning light from window, clean countertops, warm daylight',
+  bedroom: 'cozy home bedroom, unmade bed with soft blanket in background, warm natural light, personal items on nightstand, intimate homey atmosphere',
+  bathroom: 'clean modern bathroom, large mirror on wall, soft warm vanity lighting, white or light tile walls, minimal decor, natural morning light',
+  park: 'sunny park path lined with trees, soft natural daylight, green grass, gentle dappled light through leaves, open sky visible',
+  street: 'urban city sidewalk, morning light, soft slightly warm tone, clean background, pedestrians softly blurred in distance',
+  backyard: 'residential home backyard, green grass lawn, wooden fence or garden in background, natural outdoor daylight, casual suburban feel'
+};
+
+const SEC_PROMPTS = {
+  julianna: 'caucasian woman Julianna 38-45, overweight full figure, blonde hair in two loose braids, clear glasses, black oversized t-shirt and black leggings',
+  mamasita: 'black woman Mamasita 28-35, athletic toned build, long wavy black hair, white sports headband, white sports bra and black leggings',
+  kate: 'caucasian woman Kate 38-45, fit slim build, straight blonde hair, dark camo sports bra and matching leggings'
+};
+
+let selChar = 'julianna';
+let selScene = 'selfie_front';
+let selLoc = 'living_room';
+let selTime = 'early morning, soft cool blue light, quiet atmosphere';
+let selMood = 'honest vulnerable raw emotional tone, unfiltered authentic moment';
+let secOpen = false;
+let selSecChars = new Set();
+let selOutfits = new Set();
+
+function selectOptionalChip(el, groupId) {
+  document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  if (groupId === 'timeChips') selTime = el.dataset.time;
+  if (groupId === 'moodChips') selMood = el.dataset.mood;
+}
+
+function toggleOutfitChip(el) {
+  const key = el.dataset.outfit;
+  if (selOutfits.has(key)) { selOutfits.delete(key); el.classList.remove('active'); }
+  else { selOutfits.add(key); el.classList.add('active'); }
+}
+
+function selectChar(el) {
+  document.querySelectorAll('.char-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selChar = el.dataset.char;
+  const ch = CHARS[selChar];
+  document.getElementById('previewName').textContent = ch.name;
+  document.getElementById('previewDesc').textContent = ch.desc;
+  const driveLink = document.getElementById('previewDriveLink');
+  if (ch.drive) { driveLink.href = ch.drive; driveLink.style.display = 'inline-flex'; driveLink.textContent = 'Открыть папку Drive →'; }
+  else { driveLink.style.display = 'none'; }
+  document.getElementById('customCharBlock').classList.toggle('visible', selChar === 'custom');
+}
+
+function selectChip(el, groupId) {
+  document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  if (groupId === 'sceneChips') selScene = el.dataset.scene;
+  if (groupId === 'locChips') selLoc = el.dataset.loc;
+}
+
+function toggleSecondary() {
+  secOpen = !secOpen;
+  document.getElementById('secondaryContent').classList.toggle('open', secOpen);
+  document.querySelector('.sec-toggle').textContent = secOpen ? '− Убрать' : '+ Добавить';
+  if (!secOpen) {
+    selSecChars.clear();
+    document.querySelectorAll('.sec-chip').forEach(c => c.classList.remove('selected'));
+    document.getElementById('secCustomText').value = '';
+  }
+}
+
+function toggleSecChar(el) {
+  const key = el.dataset.sec;
+  const container = document.getElementById('secLineFields');
+  if (selSecChars.has(key)) {
+    selSecChars.delete(key);
+    el.classList.remove('selected');
+    const existing = document.getElementById('sec-line-' + key);
+    if (existing) existing.remove();
+  } else {
+    selSecChars.add(key);
+    el.classList.add('selected');
+    const ch = CHARS[key];
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    wrap.id = 'sec-line-' + key;
+    wrap.style.marginTop = '8px';
+    wrap.innerHTML = `<div class="field-label">Реплика — ${ch.name} (опционально)</div>
+      <textarea rows="2" id="sec-line-input-${key}" placeholder="напр. Come on, you can do it!"></textarea>`;
+    container.appendChild(wrap);
+  }
+}
+
+function getSecCustomLineVisible() {
+  return document.getElementById('secCustomText').value.trim().length > 0;
+}
+
+function buildPrompt() {
+  const sc = SCENES[selScene];
+  const loc = LOCS[selLoc];
+  const ch = CHARS[selChar];
+  const charPrompt = selChar === 'custom'
+    ? document.getElementById('customCharText').value.trim()
+    : ch.prompt;
+
+  if (!charPrompt) {
+    const out = document.getElementById('outputBody');
+    out.textContent = '⚠ Заполни поле описания персонажа.';
+    out.classList.add('placeholder');
+    return;
+  }
+
+  const line = document.getElementById('lineInput').value.trim();
+  const extra = document.getElementById('extraInput').value.trim();
+
+  // Outfit
+  const outfitMap = {
+    sport_top: 'athletic sport top', sports_bra: 'sports bra', oversized_tee: 'oversized t-shirt',
+    leggings: 'leggings', sweatpants: 'sweatpants', hoodie: 'hoodie', shorts: 'athletic shorts', casual_dress: 'casual dress'
+  };
+  const outfitParts = [...selOutfits].map(k => outfitMap[k]).filter(Boolean);
+  const outfitExtra = document.getElementById('outfitExtra').value.trim();
+  if (outfitExtra) outfitParts.push(outfitExtra);
+  const outfitStr = outfitParts.length > 0 ? 'wearing ' + outfitParts.join(' and ') : '';
+
+  // Mood extra
+  const moodExtra = document.getElementById('moodExtra').value.trim();
+
+  // Build secondary character string
+  let secParts = [];
+  selSecChars.forEach(key => {
+    if (SEC_PROMPTS[key]) {
+      const lineEl = document.getElementById('sec-line-input-' + key);
+      const line = lineEl ? lineEl.value.trim() : '';
+      let part = SEC_PROMPTS[key] + ' visible in scene';
+      if (line) part += `, says: "${line}"`;
+      secParts.push(part);
+    }
+  });
+  const secCustom = document.getElementById('secCustomText').value.trim();
+  const secCustomLine = document.getElementById('secCustomLine').value.trim();
+  if (secCustom) {
+    let part = secCustom;
+    if (secCustomLine) part += `, says: "${secCustomLine}"`;
+    secParts.push(part);
+  }
+  const secString = secParts.length > 0 ? secParts.join(', ') : '';
+
+  let p = sc.tech + '.\n\n';
+  p += sc.pov + '. ';
+  p += loc;
+  if (selTime) p += ', ' + selTime;
+  if (extra) p += ', ' + extra;
+  p += '.\n\n';
+  p += charPrompt;
+  if (outfitStr) p += ', ' + outfitStr;
+  p += '. ';
+  p += sc.action;
+  if (line) p += ': "' + line + '"';
+  p += '. ';
+  p += sc.body + '.';
+  if (selMood) { p += '\n\nTone and mood: ' + selMood; if (moodExtra) p += ', ' + moodExtra; p += '.'; }
+  else if (moodExtra) p += '\n\nTone and mood: ' + moodExtra + '.';
+  if (secString) p += '\n\nAlso in scene: ' + secString + '.';
+  p += '\n\nAuthentic real body, no filters, no color grading, hyperrealistic.';
+
+  const outEl = document.getElementById('outputBody');
+  outEl.textContent = p;
+  outEl.classList.remove('placeholder');
+
+  document.getElementById('negText').textContent = sc.neg;
+  document.getElementById('negBlock').classList.add('visible');
+
+  const sceneName = document.querySelector('#sceneChips .chip.active').textContent.trim();
+  const locName = document.querySelector('#locChips .chip.active').textContent.trim();
+  document.getElementById('charTag').textContent = `— ${ch.name.toLowerCase()} · ${sceneName.toLowerCase()} · ${locName.toLowerCase()}`;
+}
+
+function copyPrompt() {
+  const out = document.getElementById('outputBody');
+  if (out.classList.contains('placeholder') || !out.textContent || out.textContent.startsWith('Выбери') || out.textContent.startsWith('⚠')) return;
+  const neg = document.getElementById('negText').textContent;
+  const full = out.textContent + (neg ? '\n\nНЕГАТИВНЫЙ ПРОМПТ:\n' + neg : '');
+  navigator.clipboard.writeText(full).then(() => {
+    const s = document.getElementById('copyStatus');
+    s.classList.add('show');
+    setTimeout(() => s.classList.remove('show'), 2000);
+  }).catch(() => {});
+}
+
+function resetAll() {
+  document.getElementById('lineInput').value = '';
+  document.getElementById('extraInput').value = '';
+  document.getElementById('customCharText').value = '';
+  document.getElementById('secCustomText').value = '';
+  document.getElementById('secCustomLine').value = '';
+  document.getElementById('secCustomLineWrap').style.display = 'none';
+  document.getElementById('outfitExtra').value = '';
+  document.getElementById('moodExtra').value = '';
+  selSecChars.clear();
+  selOutfits.clear();
+  document.querySelectorAll('.sec-chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('#outfitChips .chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('secLineFields').innerHTML = '';
+  // Reset time and mood to defaults
+  selTime = 'early morning, soft cool blue light, quiet atmosphere';
+  selMood = 'honest vulnerable raw emotional tone, unfiltered authentic moment';
+  document.querySelectorAll('#timeChips .chip').forEach((c,i) => c.classList.toggle('active', i===1));
+  document.querySelectorAll('#moodChips .chip').forEach((c,i) => c.classList.toggle('active', i===1));
+  if (secOpen) toggleSecondary();
+  const out = document.getElementById('outputBody');
+  out.textContent = 'Выбери параметры выше и нажми «Собрать промпт»';
+  out.classList.add('placeholder');
+  document.getElementById('negBlock').classList.remove('visible');
+  document.getElementById('charTag').textContent = '— julianna · селфи фронтальная · гостиная';
+}
+</script>
+</body>
+</html>
